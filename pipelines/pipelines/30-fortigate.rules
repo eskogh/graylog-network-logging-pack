@@ -1,0 +1,46 @@
+
+rule "fg_kv_primary"
+when
+  equals(to_string($message.vendor), "fortigate")
+then
+  // Primary parse: extract as key=value map into fg.* namespace
+  let kv = key_value(to_string($message.message), true, [" "], ["="]);
+  // prefix all fields with fg.
+  set_fields(select_jsonpath(kv, "$")); // set as top-level temporary
+  // Move recognized keys under fg.* (keep originals if preferred)
+  let keys = [
+    "date","time","devname","devid","logid","type","subtype","action",
+    "srcip","srcport","srcintf","dstip","dstport","dstintf","proto",
+    "service","severity","user","status","msg","sessionid","policyid","sentbyte","rcvdbyte"
+  ];
+  foreach(keys, k ->
+    when has_field(k) then
+      set_field(concat("fg.", k), to_string($message[k]));
+    end
+  );
+end
+
+rule "fg_types_and_cleanup"
+when
+  equals(to_string($message.vendor), "fortigate")
+then
+  // Type coercions
+  to_long("fg.srcport");
+  to_long("fg.dstport");
+  to_long("fg.proto");
+  to_long("fg.policyid");
+  to_long("fg.sessionid");
+  to_long("fg.sentbyte");
+  to_long("fg.rcvdbyte");
+
+  // Flow helper
+  if (has_field("fg.srcip") && has_field("fg.dstip") && has_field("fg.srcport") && has_field("fg.dstport")) {
+    set_field("fg.flow", concat(concat(to_string($message.fg.srcip), ":"), to_string($message.fg.srcport), "->", to_string($message.fg.dstip), ":", to_string($message.fg.dstport)));
+  }
+
+  // Outcome
+  if (has_field("fg.action")) {
+    let act = lower_case(to_string($message.fg.action));
+    set_field("event.outcome", act == "accept" ? "success" : (act == "deny" or act == "drop" ? "failure" : "unknown"));
+  }
+end

@@ -1,0 +1,61 @@
+{
+  "extractors": [
+    {
+      "title": "FortiGate Traffic",
+      "extractor_type": "grok",
+      "order": 10,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "fg",
+      "extractor_config": {
+        "grok_pattern": "date=%{DATA:date} time=%{DATA:time} devname=%{DATA:devname} devid=%{DATA:devid} logid=%{DATA:logid} type=%{DATA:type} subtype=%{DATA:subtype}.* action=%{DATA:action}.* srcip=%{IPORHOST:src.ip} srcport=%{INT:src.port} srcintf=%{DATA:if.in}.* dstip=%{IPORHOST:dst.ip} dstport=%{INT:dst.port} dstintf=%{DATA:if.out}.* proto=%{INT:proto}(?: .*|)$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "\\btype=traffic\\b"
+    },
+    {
+      "title": "FortiGate UTM/IPS",
+      "extractor_type": "grok",
+      "order": 20,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "fg",
+      "extractor_config": {
+        "grok_pattern": "date=%{DATA:date} time=%{DATA:time} devname=%{DATA:devname} devid=%{DATA:devid} logid=%{DATA:logid} type=%{DATA:type} subtype=%{DATA:subtype} .* severity=%{DATA:severity} srcip=%{IPORHOST:src.ip} dstip=%{IPORHOST:dst.ip} service=%{DATA:service} msg=\"%{DATA:msg}\"(?: .*|)$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "\\btype=utm\\b|\\bsubtype=ips\\b"
+    },
+    {
+      "title": "FortiGate System Event",
+      "extractor_type": "grok",
+      "order": 30,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "fg",
+      "extractor_config": {
+        "grok_pattern": "date=%{DATA:date} time=%{DATA:time} devname=%{DATA:devname} devid=%{DATA:devid} logid=%{DATA:logid} type=%{DATA:type} subtype=%{DATA:subtype} .* user=%{DATA:user} (?:ui|srcip)=%{IPORHOST:src.ip} (?:dstip=%{IPORHOST:dst.ip} )?status=%{DATA:status}(?: .*|)$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "\\btype=event\\b|\\bsubtype=system\\b"
+    },
+    {
+      "title": "FortiGate VPN",
+      "extractor_type": "grok",
+      "order": 40,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "fg",
+      "extractor_config": {
+        "grok_pattern": "date=%{DATA:date} time=%{DATA:time} devname=%{DATA:devname} devid=%{DATA:devid} logid=%{DATA:logid} type=%{DATA:type} subtype=%{DATA:subtype} .* user=%{DATA:user} srcip=%{IPORHOST:src.ip} dstip=%{IPORHOST:dst.ip} status=%{DATA:status} msg=\"%{DATA:msg}\"(?: .*|)$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "\\bsubtype=vpn\\b"
+    }
+  ],
+  "version": "1.0.0"
+}

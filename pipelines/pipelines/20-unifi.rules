@@ -1,0 +1,40 @@
+
+rule "unifi_fw_decision"
+when
+  equals(to_string($message.vendor), "unifi") &&
+  regex("\\b(DROP|ACCEPT)\\b.*\\bIN=\\S+\\b.*\\bSRC=\\S+\\b.*\\bDST=\\S+\\b", to_string($message.message)).matches == true
+then
+  let p = ".* (?:DROP|ACCEPT) IN=%{NOTSPACE:unifi.if.in} OUT=%{NOTSPACE:unifi.if.out} MAC=%{DATA:unifi.macs} SRC=%{IPORHOST:unifi.src.ip} DST=%{IPORHOST:unifi.dst.ip} LEN=%{INT:unifi.len} .* PROTO=%{WORD:unifi.proto} SPT=%{INT:unifi.src.port} DPT=%{INT:unifi.dst.port}(?: .*|)$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "unifi_dhcp_ack"
+when
+  equals(to_string($message.vendor), "unifi") &&
+  regex("(dhcpd|dnsmasq)\\[\\d+\\]: DHCPACK on ", to_string($message.message)).matches == true
+then
+  let p = "(?:dhcpd|dnsmasq)\\[\\d+\\]: DHCPACK on %{IPORHOST:unifi.addr} to %{MAC:unifi.mac}(?: \\(%{DATA:unifi.hostname}\\))? via %{NOTSPACE:unifi.if.name}";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "unifi_ids_ips"
+when
+  equals(to_string($message.vendor), "unifi") &&
+  regex("suricata\\[\\d+\\]: \\[\\*\\*\\] ", to_string($message.message)).matches == true
+then
+  let p = "suricata\\[\\d+\\]: \\[\\*\\*\\] \\[(?:[^\\]]+)\\] %{DATA:unifi.alert.message} \\[Classification: %{DATA:unifi.alert.classification}\\] \\[Priority: %{INT:unifi.alert.priority}\\] \\{(?:%{WORD:unifi.proto})\\} %{IPORHOST:unifi.src.ip}:%{INT:unifi.src.port} -> %{IPORHOST:unifi.dst.ip}:%{INT:unifi.dst.port}";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "unifi_vpn_auth"
+when
+  equals(to_string($message.vendor), "unifi") &&
+  regex("(xl2tpd|charon|strongswan|pppd)\\[\\d+\\]: ", to_string($message.message)).matches == true
+then
+  let p = "(?:xl2tpd|charon|strongswan|pppd)\\[\\d+\\]: %{DATA:unifi.event}: user %{DATA:unifi.user}(?: from %{IPORHOST:unifi.src.ip})?.*";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end

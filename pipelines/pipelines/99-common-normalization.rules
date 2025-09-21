@@ -1,0 +1,43 @@
+
+rule "normalize_common_fields"
+when
+  true
+then
+  // Derive event.category and event.type
+  if (has_field("asa.message_id")) {
+    set_field("event.category", "network");
+    set_field("event.module", "cisco_asa");
+  } else if (has_field("unifi.proto") || has_field("unifi.alert.message")) {
+    set_field("event.category", "network");
+    set_field("event.module", "unifi");
+  } else if (has_field("fg.type")) {
+    set_field("event.category", "network");
+    set_field("event.module", "fortigate");
+  }
+
+  // Build generic flow field if not present (ASA/UniFi)
+  if (!has_field("fg.flow")) {
+    // ASA
+    if (has_field("asa.src.ip") && has_field("asa.dst.ip") && has_field("asa.src.port") && has_field("asa.dst.port")) {
+      set_field("network.flow", concat(concat(to_string($message.asa.src.ip), ":"), to_string($message.asa.src.port), "->", to_string($message.asa.dst.ip), ":", to_string($message.asa.dst.port)));
+    }
+    // UniFi
+    if (has_field("unifi.src.ip") && has_field("unifi.dst.ip") && has_field("unifi.src.port") && has_field("unifi.dst.port")) {
+      set_field("network.flow", concat(concat(to_string($message.unifi.src.ip), ":"), to_string($message.unifi.src.port), "->", to_string($message.unifi.dst.ip), ":", to_string($message.unifi.dst.port)));
+    }
+  }
+
+  // Coercions (ASA/UniFi)
+  to_long("asa.message_id");
+  to_long("asa.severity");
+  to_long("asa.src.port");
+  to_long("asa.dst.port");
+  to_long("asa.conn.id");
+  to_long("asa.conn.bytes");
+
+  to_long("unifi.src.port");
+  to_long("unifi.dst.port");
+  to_long("unifi.len");
+  to_long("unifi.alert.priority");
+
+end

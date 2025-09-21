@@ -1,0 +1,108 @@
+
+rule "asa_parse_auth_success"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-611101: User authentication succeeded:", to_string($message.message)).matches == true
+then
+  let m = grok("^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: User authentication succeeded: %{GREEDYDATA:asa.auth.detail}$", to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_auth_failed"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-611102: User authentication failed:", to_string($message.message)).matches == true
+then
+  let m = grok("^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: User authentication failed: %{GREEDYDATA:asa.auth.detail}$", to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_built_tcp"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-302013: Built .* TCP connection", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: Built %{NOTSPACE:asa.direction} TCP connection %{INT:asa.conn.id} for %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip}/%{INT:asa.src.port} \\(%{IPORHOST:asa.nat.src.ip}/%{INT:asa.nat.src.port}\\) to %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port} \\(%{IPORHOST:asa.nat.dst.ip}/%{INT:asa.nat.dst.port}\\)$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_teardown_tcp"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-302014: Teardown TCP", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: Teardown TCP connection %{INT:asa.conn.id} for %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip}/%{INT:asa.src.port}(?: \\(%{IPORHOST:asa.nat.src.ip}/%{INT:asa.nat.src.port}\\))? to %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port} duration %{TIME:asa.conn.duration} bytes %{INT:asa.conn.bytes}$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_built_udp"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-302015: Built .* UDP connection", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: Built %{NOTSPACE:asa.direction} UDP connection %{INT:asa.conn.id} for %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip}/%{INT:asa.src.port} \\(%{IPORHOST:asa.nat.src.ip}/%{INT:asa.nat.src.port}\\).* to %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port} \\(%{IPORHOST:asa.nat.dst.ip}/%{INT:asa.nat.dst.port}\\)$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_teardown_udp"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-302016: Teardown UDP connection", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: Teardown UDP connection %{INT:asa.conn.id} for %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip}/%{INT:asa.src.port}.* to %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port} duration %{TIME:asa.conn.duration} bytes %{INT:asa.conn.bytes}$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_deny_tcp"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-(\\d-106015|\\d-106023): Deny TCP", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: %{WORD:asa.action} TCP %{DATA:asa.reason} from %{IPORHOST:asa.src.ip}/%{INT:asa.src.port} to %{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port}.*$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_deny_udp"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-106023: Deny udp", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: %{WORD:asa.action} UDP .* src %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip}/%{INT:asa.src.port} dst %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port}.*$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_deny_icmp"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-106023: Deny icmp src", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: %{WORD:asa.action} ICMP src %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip} dst %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip} \\(type %{INT:asa.icmp.type}, code %{INT:asa.icmp.code}\\).*";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_nat_built"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-305011: Built dynamic .* translation", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: Built %{DATA:asa.nat.type} translation from %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip}/%{INT:asa.src.port} to %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port}$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end
+
+rule "asa_parse_nat_teardown"
+when
+  equals(to_string($message.vendor), "cisco_asa") &&
+  regex("%ASA-\\d-305012: Teardown dynamic .* translation", to_string($message.message)).matches == true
+then
+  let p = "^%ASA-%{INT:asa.severity}-%{INT:asa.message_id}: Teardown %{DATA:asa.nat.type} translation from %{NOTSPACE:asa.if.in}:%{IPORHOST:asa.src.ip}/%{INT:asa.src.port} to %{NOTSPACE:asa.if.out}:%{IPORHOST:asa.dst.ip}/%{INT:asa.dst.port} duration %{TIME:asa.nat.duration}$";
+  let m = grok(p, to_string($message.message), true);
+  set_fields(m);
+end

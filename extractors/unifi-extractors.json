@@ -1,0 +1,61 @@
+{
+  "extractors": [
+    {
+      "title": "UniFi FW Decision (drop/accept)",
+      "extractor_type": "grok",
+      "order": 10,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "unifi",
+      "extractor_config": {
+        "grok_pattern": "(?:UDM|USG|ubnt|unifi)[^:]*:.* (?:DROP|ACCEPT) IN=%{NOTSPACE:if.in} OUT=%{NOTSPACE:if.out} MAC=%{DATA:macs} SRC=%{IPORHOST:src.ip} DST=%{IPORHOST:dst.ip} LEN=%{INT:len} .* PROTO=%{WORD:proto} SPT=%{INT:src.port} DPT=%{INT:dst.port}(?: .*|)$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "(?:^| )(?:UDM|USG|ubnt|unifi)[^:]*:.*\\b(?:DROP|ACCEPT)\\b"
+    },
+    {
+      "title": "UniFi DHCP Lease",
+      "extractor_type": "grok",
+      "order": 20,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "unifi",
+      "extractor_config": {
+        "grok_pattern": "(?:dhcpd|dnsmasq)\\[\\d+\\]: DHCPACK on %{IPORHOST:addr} to %{MAC:mac}(?: \\(%{DATA:hostname}\\))? via %{NOTSPACE:if.name}",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "(?:dhcpd|dnsmasq)\\[\\d+\\]: DHCPACK on "
+    },
+    {
+      "title": "UniFi IDS/IPS Alert",
+      "extractor_type": "grok",
+      "order": 30,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "unifi",
+      "extractor_config": {
+        "grok_pattern": "suricata\\[\\d+\\]: \\[\\*\\*\\] \\[(?:[^\\]]+)\\] %{DATA:alert.message} \\[Classification: %{DATA:alert.classification}\\] \\[Priority: %{INT:alert.priority}\\] \\{(?:%{WORD:proto})\\} %{IPORHOST:src.ip}:%{INT:src.port} -> %{IPORHOST:dst.ip}:%{INT:dst.port}",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "suricata\\[\\d+\\]: \\[\\*\\*\\] "
+    },
+    {
+      "title": "UniFi VPN Auth",
+      "extractor_type": "grok",
+      "order": 40,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "unifi",
+      "extractor_config": {
+        "grok_pattern": "(?:xl2tpd|charon|strongswan|pppd)\\[\\d+\\]: %{DATA:event}: user %{DATA:user}(?: from %{IPORHOST:src.ip})?.*",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "(?:xl2tpd|charon|strongswan|pppd)\\[\\d+\\]: "
+    }
+  ],
+  "version": "1.0.0"
+}

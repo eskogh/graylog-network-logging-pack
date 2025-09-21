@@ -1,0 +1,16 @@
+
+rule "detect_vendor_and_tag"
+when
+  has_field("message")
+then
+  let msg = to_string($message.message);
+
+  // Quick vendor tags; keeps existing ones if present
+  if (regex("(^| )%ASA-\\d-\\d{6}:", msg).matches == true) {
+    set_field("vendor", "cisco_asa");
+  } else if (regex("(^| )(UDM|USG|ubnt|unifi)[^:]*:", msg).matches == true) {
+    set_field("vendor", "unifi");
+  } else if (regex("\\bdate=\\S+\\stime=\\S+\\sdevname=", msg).matches == true) {
+    set_field("vendor", "fortigate");
+  }
+end

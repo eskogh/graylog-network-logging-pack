@@ -1,0 +1,187 @@
+{
+  "extractors": [
+    {
+      "title": "ASA Auth Success",
+      "extractor_type": "grok",
+      "order": 10,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: User authentication succeeded: %{GREEDYDATA:auth.detail}$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-611101: User authentication succeeded:"
+    },
+    {
+      "title": "ASA Auth Failed",
+      "extractor_type": "grok",
+      "order": 20,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: User authentication failed: %{GREEDYDATA:auth.detail}$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-611102: User authentication failed:"
+    },
+    {
+      "title": "ASA Built TCP Connection",
+      "extractor_type": "grok",
+      "order": 30,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: Built %{NOTSPACE:direction} TCP connection %{INT:conn.id} for %{NOTSPACE:if.in}:%{IPORHOST:src.ip}/%{INT:src.port} \\(%{IPORHOST:nat.src.ip}/%{INT:nat.src.port}\\) to %{NOTSPACE:if.out}:%{IPORHOST:dst.ip}/%{INT:dst.port} \\(%{IPORHOST:nat.dst.ip}/%{INT:nat.dst.port}\\)",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-302013: Built .* TCP connection"
+    },
+    {
+      "title": "ASA Teardown TCP Connection",
+      "extractor_type": "grok",
+      "order": 40,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: Teardown TCP connection %{INT:conn.id} for %{NOTSPACE:if.in}:%{IPORHOST:src.ip}/%{INT:src.port}(?: \\(%{IPORHOST:nat.src.ip}/%{INT:nat.src.port}\\))? to %{NOTSPACE:if.out}:%{IPORHOST:dst.ip}/%{INT:dst.port} duration %{TIME:conn.duration} bytes %{INT:conn.bytes;long}$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-302014: Teardown TCP"
+    },
+    {
+      "title": "ASA Built UDP Connection",
+      "extractor_type": "grok",
+      "order": 50,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: Built %{NOTSPACE:direction} UDP connection %{INT:conn.id} for %{NOTSPACE:if.in}:%{IPORHOST:src.ip}/%{INT:src.port} \\(%{IPORHOST:nat.src.ip}/%{INT:nat.src.port}\\).* to %{NOTSPACE:if.out}:%{IPORHOST:dst.ip}/%{INT:dst.port} \\(%{IPORHOST:nat.dst.ip}/%{INT:nat.dst.port}\\)",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-302015: Built .* UDP connection"
+    },
+    {
+      "title": "ASA Teardown UDP Connection",
+      "extractor_type": "grok",
+      "order": 60,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: Teardown UDP connection %{INT:conn.id} for %{NOTSPACE:if.in}:%{IPORHOST:src.ip}/%{INT:src.port}.* to %{NOTSPACE:if.out}:%{IPORHOST:dst.ip}/%{INT:dst.port} duration %{TIME:conn.duration} bytes %{INT:conn.bytes;long}$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-302016: Teardown UDP connection"
+    },
+    {
+      "title": "ASA Deny TCP",
+      "extractor_type": "grok",
+      "order": 70,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: %{WORD:action} TCP %{DATA:reason} from %{IPORHOST:src.ip}/%{INT:src.port} to %{IPORHOST:dst.ip}/%{INT:dst.port}.*",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-(?:\\d-106015|\\d-106023): Deny TCP"
+    },
+    {
+      "title": "ASA Deny UDP",
+      "extractor_type": "grok",
+      "order": 80,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: %{WORD:action} UDP .* src %{NOTSPACE:if.in}:%{IPORHOST:src.ip}/%{INT:src.port} dst %{NOTSPACE:if.out}:%{IPORHOST:dst.ip}/%{INT:dst.port}.*",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-106023: Deny udp"
+    },
+    {
+      "title": "ASA Deny ICMP",
+      "extractor_type": "grok",
+      "order": 90,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: %{WORD:action} ICMP src %{NOTSPACE:if.in}:%{IPORHOST:src.ip} dst %{NOTSPACE:if.out}:%{IPORHOST:dst.ip} \\(type %{INT:icmp.type}, code %{INT:icmp.code}\\).*",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-106023: Deny icmp src"
+    },
+    {
+      "title": "ASA NAT Built",
+      "extractor_type": "grok",
+      "order": 100,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: Built %{DATA:nat.type} translation from %{NOTSPACE:if.in}:%{IPORHOST:src.ip}/%{INT:src.port} to %{NOTSPACE:if.out}:%{IPORHOST:dst.ip}/%{INT:dst.port}",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-305011: Built dynamic .* translation"
+    },
+    {
+      "title": "ASA NAT Teardown",
+      "extractor_type": "grok",
+      "order": 110,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: Teardown %{DATA:nat.type} translation from %{NOTSPACE:if.in}:%{IPORHOST:src.ip}/%{INT:src.port} to %{NOTSPACE:if.out}:%{IPORHOST:dst.ip}/%{INT:dst.port} duration %{TIME:nat.duration}",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-305012: Teardown dynamic .* translation"
+    },
+    {
+      "title": "ASA DHCP Daemon",
+      "extractor_type": "grok",
+      "order": 120,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: DHCP daemon interface %{NOTSPACE:if.name}:  address %{WORD} %{DATA:mac} \\(%{IPORHOST:addr}\\)$",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-604103: DHCP daemon"
+    },
+    {
+      "title": "ASA ICMP Error",
+      "extractor_type": "grok",
+      "order": 130,
+      "cursor_strategy": "copy",
+      "source_field": "message",
+      "target_field": "asa",
+      "extractor_config": {
+        "grok_pattern": "%%ASA-%{INT:severity}-%{INT:message_id}: No matching connection for %{WORD} %{WORD:level} message: ICMP src %{NOTSPACE:if.in}:%{IPORHOST:src.ip} dst %{NOTSPACE:if.out}:%{IPORHOST:dst.ip} \\(%{DATA:icmp.detail}\\) on %{NOTSPACE:if.name} interface\\.",
+        "named_captures_only": true
+      },
+      "condition_type": "regex",
+      "condition_value": "%%ASA-\\d-313005: .* ICMP error message"
+    }
+  ],
+  "version": "5.0.0"
+}
